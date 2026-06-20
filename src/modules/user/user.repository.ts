@@ -1,11 +1,20 @@
 import { eq } from 'drizzle-orm';
 import { getDb } from '@providers/database/postgres/connection';
 import { users, type User, type NewUser } from '@providers/database/postgres/schema';
+import { withRequestCache, trackDbQuery } from '@core/request-cache';
 
 export const userRepository = {
+  /**
+   * Request-scoped cache: if the same userId is needed by multiple
+   * layers in a single request (auth guard, service, audit), the DB
+   * is only hit once. Subsequent calls resolve from Map.get().
+   */
   async findById(id: string): Promise<User | undefined> {
-    const [user] = await getDb().select().from(users).where(eq(users.id, id)).limit(1);
-    return user;
+    return withRequestCache(`user:${id}`, async () => {
+      trackDbQuery();
+      const [user] = await getDb().select().from(users).where(eq(users.id, id)).limit(1);
+      return user;
+    });
   },
 
   async findByEmail(email: string): Promise<User | undefined> {

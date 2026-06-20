@@ -2,14 +2,28 @@ import type { HttpResponse } from 'uWebSockets.js';
 import { AppError } from '@core/errors/app-error';
 import { logger } from '@core/logger';
 import { getRequestId, getRequestContext } from '@core/request-context';
+import { env } from '@config/env';
 
 export function sendJson(res: HttpResponse, status: number, data: unknown): void {
   if ((res as any).__aborted) return;
+  const ctx = getRequestContext();
   res.cork(() => {
     res
       .writeStatus(String(status))
-      .writeHeader('Content-Type', 'application/json')
-      .end(JSON.stringify(data));
+      .writeHeader('Content-Type', 'application/json');
+
+    // Debug headers: expose per-request I/O cost in non-production
+    // Same idea as NestJS interceptors that append timing headers
+    if (env.NODE_ENV !== 'production' && ctx?.metrics) {
+      const m = ctx.metrics;
+      res.writeHeader('X-DB-Queries', String(m.dbQueries));
+      res.writeHeader('X-Cache-Hits', String(m.cacheHits));
+      res.writeHeader('X-Cache-Misses', String(m.cacheMisses));
+      res.writeHeader('X-External-Calls', String(m.externalCalls));
+      res.writeHeader('X-Request-Duration-Ms', String(Date.now() - ctx.startTime));
+    }
+
+    res.end(JSON.stringify(data));
   });
 }
 

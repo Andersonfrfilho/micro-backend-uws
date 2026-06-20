@@ -1,6 +1,7 @@
 import Redis from 'ioredis';
 import { env } from '@config/env';
 import { logger } from '@core/logger';
+import { trackCacheHit, trackCacheMiss } from '@core/request-cache';
 
 let redisClient: Redis | null = null;
 
@@ -32,7 +33,11 @@ export function getRedis(): Redis {
 export const cache = {
   async get<T>(key: string): Promise<T | null> {
     const value = await getRedis().get(key);
-    if (!value) return null;
+    if (!value) {
+      trackCacheMiss();
+      return null;
+    }
+    trackCacheHit();
     try {
       return JSON.parse(value) as T;
     } catch {

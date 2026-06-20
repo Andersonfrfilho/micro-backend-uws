@@ -4,6 +4,7 @@ import { sendJson } from '@core/http/response';
 import { getQueryParams } from '@core/http/request';
 import { cache } from '@providers/cache/redis';
 import { logger } from '@core/logger';
+import { trackExternalCall } from '@core/request-cache';
 
 const POKEAPI_BASE = 'https://pokeapi.co/api/v2';
 
@@ -13,6 +14,7 @@ async function fetchPokemon(url: string, cacheTtl = 60_000): Promise<unknown> {
   const cached = await cache.get(cacheKey).catch(() => null);
   if (cached) return cached;
 
+  trackExternalCall();
   const res = await fetch(`${POKEAPI_BASE}${url}`);
   if (!res.ok) throw new Error(`PokeAPI error: ${res.status}`);
   const data = await res.json();
