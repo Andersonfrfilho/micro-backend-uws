@@ -10,6 +10,22 @@ export const createUserSchema = z.object({
   gender: z.enum(['male', 'female', 'other', 'prefer_not_to_say']),
   birthDate: z.coerce.date(),
   details: z.record(z.unknown()).optional(),
+  phone: z
+    .object({
+      number: z.string().min(1),
+      type: z.string().min(1),
+    })
+    .optional(),
+  address: z
+    .object({
+      street: z.string().min(1),
+      number: z.string().optional(),
+      city: z.string().min(1),
+      state: z.string().length(2),
+      zipCode: z.string().min(8).max(10),
+      country: z.string().optional(),
+    })
+    .optional(),
 });
 
 export type CreateUserInput = z.infer<typeof createUserSchema>;

@@ -5,6 +5,7 @@ import { globalRateLimiter } from './middleware/rate-limit';
 import { sendError } from './http/response';
 import { logger } from './logger';
 import { requestContextStorage, createRequestContext } from './request-context';
+import { flushAudit } from './audit';
 
 type Handler = (res: HttpResponse, req: HttpRequest) => void | Promise<void>;
 
@@ -40,6 +41,10 @@ function wrap(path: string, handler: Handler): Handler {
         });
 
         await handler(res, req);
+
+        // Flush audit entries AFTER response is sent — equivalent to
+        // NestJS ResponseInterceptor calling auditService.flush()
+        flushAudit().catch(() => {});
 
         logger.info({
           message: `${method} ${url} completed`,
