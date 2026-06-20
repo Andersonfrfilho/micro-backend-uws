@@ -1,6 +1,7 @@
 import type { HttpResponse } from 'uWebSockets.js';
 import { AppError } from '@core/errors/app-error';
 import { logger } from '@core/logger';
+import { getRequestId, getRequestContext } from '@core/request-context';
 
 export function sendJson(res: HttpResponse, status: number, data: unknown): void {
   if ((res as any).__aborted) return;
@@ -12,25 +13,41 @@ export function sendJson(res: HttpResponse, status: number, data: unknown): void
   });
 }
 
+/**
+ * Same 3-fallback strategy as the NestJS HttpExceptionFilter:
+ * 1. requestId from explicit param (set by Router wrapper)
+ * 2. requestId from AsyncLocalStorage (set by RequestContext middleware)
+ * 3. empty string
+ */
+function resolveRequestId(explicitId: string): string {
+  if (explicitId) return explicitId;
+  return getRequestId();
+}
+
 export function sendError(
   res: HttpResponse,
   error: unknown,
   path = '/',
-  requestId = '',
+  explicitRequestId = '',
 ): void {
   if ((res as any).__aborted) return;
+
+  const requestId = resolveRequestId(explicitRequestId);
+  const ctx = getRequestContext();
 
   let statusCode = 500;
   let body: Record<string, unknown>;
 
   if (error instanceof AppError) {
+    error.requestId = requestId;
     statusCode = error.statusCode;
     body = {
       statusCode,
       code: error.code,
       message: error.message,
-      path,
-      timestamp: new Date().toISOString(),
+      path: path || ctx?.path || '/',
+      timestamp: error.timestamp,
+      requestId,
       ...(error.details !== undefined && { details: error.details }),
     };
   } else {
@@ -39,8 +56,9 @@ export function sendError(
       statusCode,
       code: 'INTERNAL_SERVER_ERROR',
       message,
-      path,
+      path: path || ctx?.path || '/',
       timestamp: new Date().toISOString(),
+      requestId,
     };
     logger.error({
       message: 'Unhandled error',
@@ -48,7 +66,6 @@ export function sendError(
       meta: {
         error: message,
         stack: error instanceof Error ? error.stack : undefined,
-        requestId,
       },
     });
   }

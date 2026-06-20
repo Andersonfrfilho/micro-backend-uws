@@ -33,6 +33,8 @@ export class AppError extends Error {
   public readonly statusCode: number;
   public readonly code: ErrorCode;
   public readonly details?: unknown;
+  public readonly timestamp: string;
+  public requestId?: string;  // populated from AsyncLocalStorage in sendError()
 
   constructor(code: ErrorCode, message: string, details?: unknown) {
     super(message);
@@ -40,6 +42,7 @@ export class AppError extends Error {
     this.code = code;
     this.statusCode = STATUS_MAP[code] ?? 500;
     this.details = details;
+    this.timestamp = new Date().toISOString();
   }
 
   toJSON() {
@@ -47,6 +50,8 @@ export class AppError extends Error {
       statusCode: this.statusCode,
       code: this.code,
       message: this.message,
+      timestamp: this.timestamp,
+      ...(this.requestId !== undefined && { requestId: this.requestId }),
       ...(this.details !== undefined && { details: this.details }),
     };
   }
