@@ -1,0 +1,147 @@
+services:
+  api:
+    depends_on:
+      database_postgres:
+        condition: service_healthy
+      database_mongo:
+        condition: service_started
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: ${PROJECT_NAME}_api_uws
+    environment:
+      - NODE_ENV=development
+    env_file:
+      - .env
+    ports:
+      - '${PORT}:${PORT}'
+    volumes:
+      - ./src:/app/src
+      - ./drizzle:/app/drizzle
+    stdin_open: true
+    tty: true
+    deploy:
+      resources:
+        limits:
+          memory: 256m  # uWS + Bun uses much less memory than NestJS
+
+  ### DATABASE SERVICE
+  database_postgres:
+    image: postgres:18
+    container_name: ${PROJECT_NAME}_database_postgres
+    environment:
+      - POSTGRES_USER=${DATABASE_POSTGRES_USER}
+      - POSTGRES_PASSWORD=${DATABASE_POSTGRES_PASSWORD}
+      - POSTGRES_DB=${DATABASE_POSTGRES_NAME}
+    ports:
+      - '${DATABASE_POSTGRES_PORT}:5432'
+    volumes:
+      - database_postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DATABASE_POSTGRES_USER}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+  database_mongo:
+    image: mongo:7
+    container_name: ${PROJECT_NAME}_database_mongo
+    restart: always
+    ports:
+      - '${DATABASE_MONGO_PORT}:27017'
+    volumes:
+      - database_mongo_data:/data/db
+      - database_mongo_config:/data/configdb
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  cache_redis:
+    image: redis:7
+    container_name: ${PROJECT_NAME}_cache_redis
+    restart: always
+    ports:
+      - '${CACHE_REDIS_PORT}:6379'
+    volumes:
+      - cache_redis_data:/data
+    deploy:
+      resources:
+        limits:
+          memory: 64m
+
+  queue_rabbitmq:
+    image: rabbitmq:3.9-management
+    container_name: ${PROJECT_NAME}_queue_rabbitmq
+    ports:
+      - '${QUEUE_RABBITMQ_PORT}:5672'
+      - '${QUEUE_RABBITMQ_MANAGEMENT_PORT}:15672'
+    environment:
+      RABBITMQ_DEFAULT_USER: ${QUEUE_RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${QUEUE_RABBITMQ_PASS}
+    volumes:
+      - queue_rabbitmq_data:/var/lib/rabbitmq
+    deploy:
+      resources:
+        limits:
+          memory: 300m
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:25.0
+    container_name: ${PROJECT_NAME}_keycloak
+    environment:
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN_USER:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://database_keycloak:5432/keycloak
+      KC_DB_USERNAME: ${KEYCLOAK_DB_USER:-keycloak}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-keycloak}
+      KC_HOSTNAME_STRICT: false
+      KC_HOSTNAME_STRICT_HTTPS: false
+      KC_HTTP_ENABLED: true
+      JAVA_OPTS_APPEND: "-Xms128m -Xmx512m"
+    ports:
+      - '${KEYCLOAK_PORT}:8080'
+    depends_on:
+      database_keycloak:
+        condition: service_healthy
+    command: ['start-dev']
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+    deploy:
+      resources:
+        limits:
+          memory: 600m
+
+  database_keycloak:
+    image: postgres:18
+    container_name: ${PROJECT_NAME}_database_keycloak
+    environment:
+      POSTGRES_USER: ${KEYCLOAK_DB_USER:-keycloak}
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-keycloak}
+      POSTGRES_DB: keycloak
+    volumes:
+      - database_keycloak_data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${KEYCLOAK_DB_USER:-keycloak} -d keycloak']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+volumes:
+  database_postgres_data:
+  database_mongo_data:
+  database_mongo_config:
+  cache_redis_data:
+  queue_rabbitmq_data:
+  keycloak_data:
+  database_keycloak_data:

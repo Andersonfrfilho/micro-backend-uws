@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022"],
+    "strict": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "skipLibCheck": true,
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "baseUrl": ".",
+    "paths": {
+      "@config/*": ["src/config/*"],
+      "@core/*": ["src/core/*"],
+      "@providers/*": ["src/providers/*"],
+      "@modules/*": ["src/modules/*"],
+      "@docs/*": ["src/docs/*"]
+    },
+    "types": ["bun-types"]
+  },
+  "include": ["src/**/*", "drizzle/**/*", "benchmark/**/*"],
+  "exclude": ["node_modules", "dist"]
+}

@@ -1,0 +1,14 @@
+FROM oven/bun:1.2
+
+WORKDIR /app
+
+COPY package.json bun.lockb* ./
+RUN bun install
+
+COPY tsconfig.json drizzle.config.ts ./
+COPY src ./src
+COPY drizzle ./drizzle
+
+EXPOSE 3334
+
+CMD ["bun", "run", "--watch", "src/main.ts"]
