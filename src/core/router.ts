@@ -4,54 +4,61 @@ import { applySecurityHeaders } from './middleware/security-headers';
 import { globalRateLimiter } from './middleware/rate-limit';
 import { sendError } from './http/response';
 import { logger } from './logger';
-import { randomUUID } from 'node:crypto';
+import { requestContextStorage, createRequestContext } from './request-context';
 
 type Handler = (res: HttpResponse, req: HttpRequest) => void | Promise<void>;
 
 function wrap(path: string, handler: Handler): Handler {
-  return async (res, req) => {
-    const requestId = req.getHeader('x-request-id') || randomUUID();
+  return (res, req) => {
+    // Capture uWS req values SYNCHRONOUSLY before any await (uWS requirement)
+    const incomingRequestId = req.getHeader('x-request-id');
     const method = req.getMethod().toUpperCase();
     const url = req.getUrl();
-    const start = Date.now();
+
+    const context = createRequestContext(method, url, incomingRequestId || undefined);
 
     (res as any).__aborted = false;
     res.onAborted(() => {
       (res as any).__aborted = true;
     });
 
-    try {
-      applySecurityHeaders(res);
-      applyCorsHeaders(res, req);
-      res.writeHeader('x-request-id', requestId);
+    // Run inside AsyncLocalStorage — equivalent to NestJS RequestContextMiddleware
+    requestContextStorage.run(context, async () => {
+      const { requestId, startTime } = context;
 
-      globalRateLimiter.check(req, res);
+      try {
+        applySecurityHeaders(res);
+        applyCorsHeaders(res, req);
+        res.writeHeader('x-request-id', requestId);
 
-      logger.info({
-        message: `${method} ${url}`,
-        context: 'Router',
-        meta: { requestId, path },
-      });
+        globalRateLimiter.check(req, res);
 
-      await handler(res, req);
+        logger.info({
+          message: `${method} ${url}`,
+          context: 'Router',
+          meta: { requestId, path },
+        });
 
-      logger.info({
-        message: `${method} ${url} completed`,
-        context: 'Router',
-        meta: { requestId, durationMs: Date.now() - start },
-      });
-    } catch (error) {
-      logger.error({
-        message: `${method} ${url} error`,
-        context: 'Router',
-        meta: {
-          requestId,
-          error: error instanceof Error ? error.message : String(error),
-          durationMs: Date.now() - start,
-        },
-      });
-      sendError(res, error, url, requestId);
-    }
+        await handler(res, req);
+
+        logger.info({
+          message: `${method} ${url} completed`,
+          context: 'Router',
+          meta: { requestId, durationMs: Date.now() - startTime },
+        });
+      } catch (error) {
+        logger.error({
+          message: `${method} ${url} error`,
+          context: 'Router',
+          meta: {
+            requestId,
+            error: error instanceof Error ? error.message : String(error),
+            durationMs: Date.now() - startTime,
+          },
+        });
+        sendError(res, error, url, requestId);
+      }
+    });
   };
 }
 
