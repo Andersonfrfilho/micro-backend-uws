@@ -14,6 +14,7 @@ export function getRedis(): Redis {
       maxRetriesPerRequest: 3,
       enableReadyCheck: true,
       lazyConnect: true,
+      commandTimeout: 5_000,
     });
 
     redisClient.on('connect', () =>

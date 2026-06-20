@@ -11,7 +11,8 @@ export type ErrorCode =
   | 'USER_NOT_FOUND'
   | 'USER_ALREADY_EXISTS'
   | 'NOTIFICATION_NOT_FOUND'
-  | 'CONFIG_ERROR';
+  | 'CONFIG_ERROR'
+  | 'SERVICE_UNAVAILABLE';
 
 const STATUS_MAP: Record<ErrorCode, number> = {
   VALIDATION_ERROR: 422,
@@ -27,6 +28,7 @@ const STATUS_MAP: Record<ErrorCode, number> = {
   USER_ALREADY_EXISTS: 409,
   NOTIFICATION_NOT_FOUND: 404,
   CONFIG_ERROR: 500,
+  SERVICE_UNAVAILABLE: 503,
 };
 
 export class AppError extends Error {
@@ -73,4 +75,6 @@ export const Errors = {
   userAlreadyExists: () => new AppError('USER_ALREADY_EXISTS', 'User already exists'),
   notificationNotFound: () =>
     new AppError('NOTIFICATION_NOT_FOUND', 'Notification not found'),
+  serviceUnavailable: (name: string) =>
+    new AppError('SERVICE_UNAVAILABLE', `${name} is temporarily unavailable — try again later`),
 };

@@ -5,8 +5,17 @@ import { getQueryParams } from '@core/http/request';
 import { cache } from '@providers/cache/redis';
 import { logger } from '@core/logger';
 import { trackExternalCall } from '@core/request-cache';
+import { createCircuitBreaker } from '@core/circuit-breaker';
+import { Errors } from '@core/errors/app-error';
 
 const POKEAPI_BASE = 'https://pokeapi.co/api/v2';
+
+const pokeApiBreaker = createCircuitBreaker({
+  name: 'pokeapi',
+  failureThreshold: 5,
+  successThreshold: 2,
+  timeoutMs: 30_000,
+});
 
 async function fetchPokemon(url: string, cacheTtl = 60_000): Promise<unknown> {
   const cacheKey = `pokemon:${url}`;
@@ -15,9 +24,19 @@ async function fetchPokemon(url: string, cacheTtl = 60_000): Promise<unknown> {
   if (cached) return cached;
 
   trackExternalCall();
-  const res = await fetch(`${POKEAPI_BASE}${url}`);
-  if (!res.ok) throw new Error(`PokeAPI error: ${res.status}`);
-  const data = await res.json();
+
+  const data = await pokeApiBreaker.execute(async () => {
+    const res = await fetch(`${POKEAPI_BASE}${url}`, {
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!res.ok) throw new Error(`PokeAPI ${res.status}: ${url}`);
+    return res.json();
+  }).catch((err: Error) => {
+    if ((err as any).circuitOpen) {
+      throw Errors.serviceUnavailable('PokeAPI');
+    }
+    throw err;
+  });
 
   await cache.set(cacheKey, data, Math.floor(cacheTtl / 1000)).catch(() => null);
   return data;

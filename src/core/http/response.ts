@@ -23,6 +23,7 @@ export function sendJson(res: HttpResponse, status: number, data: unknown): void
       res.writeHeader('X-Request-Duration-Ms', String(Date.now() - ctx.startTime));
     }
 
+    (res as any).__statusCode = status;
     res.end(JSON.stringify(data));
   });
 }
@@ -85,6 +86,7 @@ export function sendError(
   }
 
   res.cork(() => {
+    (res as any).__statusCode = statusCode;
     res
       .writeStatus(String(statusCode))
       .writeHeader('Content-Type', 'application/json')

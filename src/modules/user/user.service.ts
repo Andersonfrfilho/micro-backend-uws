@@ -6,6 +6,7 @@ import { producer } from '@providers/queue/rabbitmq';
 import { logger } from '@core/logger';
 import { withTransaction } from '@core/unit-of-work';
 import { recordAudit } from '@core/audit';
+import { password } from '@core/password';
 
 export const userService = {
   async createUser(input: CreateUserInput) {
@@ -38,7 +39,7 @@ export const userService = {
      * No viral scoping. No re-instantiation. No queryRunner passed as param.
      */
     const user = await withTransaction(async () => {
-      const passwordHash = await Bun.password.hash(input.password, { algorithm: 'bcrypt', cost: 10 });
+      const passwordHash = await password.hash(input.password);
 
       const user = await userRepository.create({
         name: input.name,

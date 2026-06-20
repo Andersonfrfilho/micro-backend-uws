@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Relatório de Segurança · micro-backend-uws · 2026-06-20</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #0b0d14;
+      --s1:      #141720;
+      --s2:      #1c2030;
+      --s3:      #232840;
+      --border:  #2a2f45;
+      --text:    #e2e8f0;
+      --muted:   #6b7590;
+      --muted2:  #8892a8;
+      --green:   #34d399;
+      --cyan:    #22d3ee;
+      --yellow:  #fbbf24;
+      --orange:  #fb923c;
+      --red:     #f87171;
+      --purple:  #818cf8;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding-bottom: 4rem;
+    }
+
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 1.25rem; }
+
+    /* topbar */
+    .topbar {
+      background: var(--s1);
+      border-bottom: 1px solid var(--border);
+      padding: .65rem 1.25rem;
+      font-size: .75rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .topbar .logo { font-weight: 700; color: var(--text); font-size: .85rem; }
+    .sep { color: var(--border); }
+
+    /* hero */
+    .hero {
+      padding: 3rem 1.25rem 2rem;
+      text-align: center;
+      background: radial-gradient(ellipse 900px 350px at 50% -80px, rgba(248,113,113,.09) 0%, transparent 70%);
+      border-bottom: 1px solid var(--border);
+    }
+    .hero-tag {
+      display: inline-block;
+      background: rgba(251,191,36,.12);
+      color: var(--yellow);
+      border: 1px solid rgba(251,191,36,.3);
+      border-radius: 999px;
+      padding: .2rem .9rem;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      margin-bottom: .9rem;
+    }
+    .hero h1 { font-size: clamp(1.5rem, 3.5vw, 2.3rem); font-weight: 800; letter-spacing: -.04em; }
+    .hero p  { color: var(--muted2); font-size: .9rem; margin-top: .5rem; }
+
+    /* score card */
+    .score-card {
+      max-width: 760px;
+      margin: 1.75rem auto 0;
+      background: var(--s1);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+    @media(max-width:560px){ .score-grid { grid-template-columns: 1fr 1fr; } }
+    .score-item {
+      text-align: center;
+      padding: 1.5rem 1rem;
+      border-right: 1px solid var(--border);
+    }
+    .score-item:last-child { border-right: none; }
+    .score-num {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -.04em;
+      line-height: 1;
+    }
+    .score-lbl { font-size: .7rem; color: var(--muted); margin-top: .3rem; text-transform: uppercase; letter-spacing: .05em; }
+    .score-note { font-size: .75rem; color: var(--muted2); margin-top: .2rem; }
+
+    /* section label */
+    .slbl {
+      font-size: .68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: var(--muted);
+      padding: 2.25rem 0 .65rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.25rem;
+    }
+
+    /* check cards */
+    .checks { display: flex; flex-direction: column; gap: .65rem; margin-bottom: 2rem; }
+
+    .chk {
+      background: var(--s1);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .chk-head {
+      display: flex;
+      align-items: flex-start;
+      gap: .9rem;
+      padding: 1rem 1.25rem;
+    }
+
+    .chk-icon {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .85rem;
+      font-weight: 700;
+      margin-top: 1px;
+    }
+    .icon-ok   { background: rgba(52,211,153,.15); color: var(--green); }
+    .icon-warn { background: rgba(251,191,36,.12); color: var(--yellow); }
+    .icon-risk { background: rgba(248,113,113,.12); color: var(--red); }
+    .icon-info { background: rgba(34,211,238,.1);  color: var(--cyan); }
+
+    .chk-title { font-size: .9rem; font-weight: 700; }
+    .chk-sub   { font-size: .78rem; color: var(--muted2); margin-top: .15rem; }
+
+    .chk-body {
+      padding: 0 1.25rem 1rem 3.25rem;
+    }
+    .chk-body p {
+      font-size: .82rem;
+      color: var(--muted2);
+      margin-top: .35rem;
+    }
+    .chk-body p strong { color: var(--text); }
+
+    .code-block {
+      margin-top: .6rem;
+      background: var(--s2);
+      border-radius: 8px;
+      padding: .75rem 1rem;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: .77rem;
+      color: var(--green);
+      white-space: pre;
+      overflow-x: auto;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: .1rem .5rem;
+      border-radius: 4px;
+      font-size: .68rem;
+      font-weight: 700;
+      margin-left: .4rem;
+      vertical-align: middle;
+    }
+    .tag-ok   { background: rgba(52,211,153,.15); color: var(--green); }
+    .tag-warn { background: rgba(251,191,36,.12);  color: var(--yellow); }
+    .tag-risk { background: rgba(248,113,113,.12); color: var(--red); }
+    .tag-info { background: rgba(129,140,248,.15); color: var(--purple); }
+
+    /* table */
+    table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    thead { background: var(--s2); }
+    th {
+      padding: .5rem .8rem;
+      text-align: left;
+      font-size: .68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: var(--muted);
+    }
+    td { padding: .5rem .8rem; border-bottom: 1px solid var(--border); color: var(--muted2); vertical-align: top; }
+    td strong { color: var(--text); }
+    tr:last-child td { border-bottom: none; }
+
+    .tbl-wrap {
+      background: var(--s1);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 2rem;
+    }
+
+    /* recommendations */
+    .rec { display: flex; flex-direction: column; gap: .65rem; margin-bottom: 2rem; }
+    .rec-item {
+      background: var(--s1);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      display: flex;
+      gap: .85rem;
+    }
+    .rec-num {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      background: var(--s3);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .72rem;
+      font-weight: 700;
+      color: var(--purple);
+    }
+    .rec-content h4 { font-size: .85rem; font-weight: 700; margin-bottom: .25rem; }
+    .rec-content p  { font-size: .8rem; color: var(--muted2); }
+    .rec-content .prio { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+    .prio-high   { color: var(--red); }
+    .prio-med    { color: var(--yellow); }
+    .prio-low    { color: var(--cyan); }
+
+    code { font-family: 'SF Mono','Fira Code', monospace; font-size: .83em; background: var(--s2); padding: .1em .35em; border-radius: 3px; }
+
+    footer {
+      text-align: center;
+      font-size: .75rem;
+      color: var(--muted);
+      padding: 2rem 1.25rem 0;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <span class="logo">Relatório de Segurança</span>
+  <span class="sep">·</span>
+  <span>micro-backend-uws</span>
+  <span class="sep">·</span>
+  <span>Gerado em 2026-06-20</span>
+  <span class="sep">·</span>
+  <span>Análise estática + observações do benchmark</span>
+</div>
+
+<div class="hero">
+  <div class="hero-tag">🔐 Auditoria de segurança — benchmark rinha 2026-06-20</div>
+  <h1>Relatório de Segurança da API</h1>
+  <p>micro-backend-uws (uWS+Bun) vs micro-backend-api (NestJS) — o que está protegido, o que precisa de atenção</p>
+
+  <div class="score-card">
+    <div class="score-grid">
+      <div class="score-item">
+        <div class="score-num" style="color:#34d399">8</div>
+        <div class="score-lbl">Controles ✅ ativos</div>
+        <div class="score-note">Rate limit, headers, circuit breaker…</div>
+      </div>
+      <div class="score-item">
+        <div class="score-num" style="color:#fbbf24">3</div>
+        <div class="score-lbl">Pontos ⚠️ de atenção</div>
+        <div class="score-note">Memória, escopo auth, HTTPS</div>
+      </div>
+      <div class="score-item">
+        <div class="score-num" style="color:#f87171">2</div>
+        <div class="score-lbl">Ausências ❌ críticas</div>
+        <div class="score-note">Autenticação, TLS (no benchmark)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- ═══════════════════ O QUE ESTÁ PROTEGIDO ═══════════════════ -->
+  <div class="slbl">Controles de segurança — ativos e verificados</div>
+  <div class="checks">
+
+    <div class="chk">
+      <div class="chk-head">
+        <div class="chk-icon icon-ok">✓</div>
+        <div>
+          <div class="chk-title">Rate Limiting — proteção contra DDoS e abuso <span class="tag tag-ok">ATIVO</span></div>
+          <div class="chk-sub">Limita requisições por IP antes de processar qualquer lógica de negócio</div>
+        </div>
+      </div>
+      <div class="chk-body">
+        <p>Configurado em <code>src/core/middleware/rate-limit.ts</code>: <strong>máximo de 100 requests por minuto por IP</strong>. Bloqueia com HTTP 429 (Too Many Requests) ao exceder.</p>
+        <p><strong>Observação do benchmark:</strong> a 200 conexões simultâneas, todas as conexões do cliente de teste compartilham o IP <code>unknown</code> (sem header <code>x-forwarded-for</code>). Depois de 100 requests no primeiro minuto, as conexões restantes recebem 429 — mas o servidor <em>continua respondendo</em> (não trava), o que é o comportamento correto.</p>
+        <div class="code-block">// src/core/middleware/rate-limit.ts
+maxAttempts: 100,
+windowMs:    60_000  // 60 segundos</div>
+        <p><strong>Impacto em produção:</strong> garante que um único cliente não consiga monopolizar o servidor. Um atacante teria que rotacionar IPs para superar o limite.</p>
+        <p><strong>Recomendação:</strong> em produção, configurar o header <code>x-forwarded-for</code> via load balancer (NGINX/traefik) para que IPs reais sejam usados. Caso contrário, todos os usuários compartilham a mesma janela de rate limiting.</p>
+      </div>
+    </div>
+
+    <div class="chk">
+      <div class="chk-head">
+        <div class="chk-icon icon-ok">✓</div>
+        <div>
+          <div class="chk-title">Security Headers HTTP <span class="tag tag-ok">ATIVO</span></div>
+          <div class="chk-sub">Headers que previnem ataques de browser (XSS, clickjacking, MIME sniffing)</div>
+        </div>
+      </div>
+      <div class="chk-body">
+        <p>Aplicados em <strong>todas as respostas</strong> via <code>src/core/middleware/security-headers.ts</code>, incluindo:</p>
+        <div class="code-block">X-Content-Type-Options: nosniff        // Previne MIME sniffing
+X-Frame-Options: DENY                  // Bloqueia iframe (clickjacking)
+X-XSS-Protection: 1; mode=block       // XSS legacy browsers
+Strict-Transport-Security: ...         // Força HTTPS
+Content-Security-Policy: ...           // Política de conteúdo</div>
+        <p><strong>O que esses headers protegem?</strong> Ataques do tipo "um site malicioso abre a sua API num frame invisível e captura cliques do usuário" (clickjacking). Ou um navegador antigo que tenta executar scripts de um tipo de arquivo não-JavaScript (MIME sniffing).</p>
+      </div>
+    </div>
+
+    <div class="chk">
+      <div class="chk-head">
+        <div class="chk-icon icon-ok">✓</div>
+        <div>
+          <div class="chk-title">CORS — controle de origem das requisições <span class="tag tag-ok">ATIVO</span></div>
+          <div class="chk-sub">Impede que sites maliciosos façam chamadas à sua API no navegador do usuário</div>
+        </div>
+      </div>
+      <div class="chk-body">
+        <p>Configurado em <code>src/core/middleware/cors.ts</code>. CORS (Cross-Origin Resource Sharing) controla quais domínios podem fazer chamadas para esta API pelo browser.</p>
+        <p><strong>Exemplo do ataque que isso previne:</strong> você acessa <code>site-malicioso.com</code> que roda JavaScript no seu navegador tentando chamar <code>suaapi.com/user</code> com suas cookies de sessão. Sem CORS, o atacante recebe seus dados. Com CORS restritivo, o navegador bloqueia a chamada.</p>
+        <p><strong>Atenção:</strong> verifique se o CORS está configurado com origens específicas em produção, não com <code>*</code> (curinga) que permite qualquer site.</p>
+      </div>
+    </div>
+
+    <div class="chk">
+      <div class="chk-head">
+        <div class="chk-icon icon-ok">✓</div>
+        <div>
+          <div class="chk-title">Validação de Input com Zod <span class="tag tag-ok">ATIVO</span></div>
+          <div class="chk-sub">Todo dado recebido do cliente é validado antes de ser processado</div>
+        </div>
+      </div>
+      <div class="chk-body">
+        <p>Todos os endpoints que recebem dados do cliente usam <strong>Zod</strong> para validar o payload. Dados inválidos retornam HTTP 422 com detalhes do erro — <em>sem executar nenhuma lógica de negócio</em>.</p>
+        <p><strong>O que isso previne:</strong></p>
+        <p>— <strong>Injeção de dados malformados:</strong> campos com tipos errados, strings onde se espera número, campos ausentes</p>
+        <p>— <strong>Mass assignment:</strong> um usuário enviando campos extras (<code>isAdmin: true</code>) que não deveriam existir</p>
+        <p>— <strong>Crashing por dados inesperados:</strong> sem validação, um <code>null</code> onde se espera string causa crash</p>
+        <div class="code-block">// Exemplo em src/modules/user/user.router.ts
+const parsed = createUserSchema.safeParse(body);
+if (!parsed.success) {
+  sendJson(res, 422, { code: 'VALIDATION_ERROR', details: parsed.error.issues });
+  return;
+}</div>
+      </div>
+    </div>
+
+    <div class="chk">
+      <div class="chk-head">
+        <div class="chk-icon icon-ok">✓</div>
+        <div>
+          <div class="chk-title">Circuit Breaker — proteção contra cascata <span class="tag tag-ok">ATIVO</span></div>
+          <div class="chk-sub">Se a PokeAPI falhar repetidamente, para de tentar e retorna erro imediatamente</div>
+        </div>
+      </div>
+      <div class="chk-body">
+        <p>Implementado em <code>src/modules/pokemon/circuit-breaker.ts</code>. Configuração:</p>
+        <div class="code-block">failureThreshold: 5   // Abre após 5 falhas consecutivas
+timeoutMs: 30_000    // Tenta de novo após 30 segundos (half-open)
+successThreshold: 2  // Fecha após 2 sucessos no half-open</div>
+        <p><strong>Analogia:</strong> é o disjuntor da tomada. Se a API externa "curta-circuitar" (falhar), o disjuntor abre e para de enviar eletricidade (requests) para não queimar o resto da instalação. Após 30 segundos, testa um request — se funcionar, fecha o disjuntor.</p>
+        <p><strong>Por que importa para segurança:</strong> sem circuit breaker, um serviço externo lento pode fazer <em>todos</em> os seus workers ficarem presos esperando resposta, derrubando sua API inteira (Denial of Service por cascata).</p>
+        <p><strong>Observação do benchmark:</strong> o cenário <code>GET /pokemon</code> mostrou uWS com cache ativo. O circuit breaker não foi acionado no teste (PokeAPI estava disponível), mas está operacional.</p>
+      </div>
+    </div>
+
+    <div class="chk">
+      <div class="chk-head">
+        <div class="chk-icon icon-ok">✓</div>
+        <div>
+          <div class="chk-title">Timeouts em chamadas externas <span class="tag tag-ok">ATIVO</span></div>
+          <div class="chk-sub">Conexões que demoram demais são abortadas antes de travar o servidor</div>
+        </div>
+      </div>
+      <div class="chk-body">
+        <p>Dois níveis de proteção implementados:</p>
+        <div class="code-block">// 1. Timeout em requests HTTP externos (PokeAPI)
+fetch(url, { signal: AbortSignal.timeout(8_000) })  // 8 segundos
+
+// 2. Timeout em comandos Redis (ioredis)
+new Redis({ commandTimeout: 5_000 })                // 5 segundos</div>
+        <p><strong>Por que isso é crítica para segurança?</strong> Sem timeouts, um serviço externo lento ou uma conexão Redis travada pode fazer o worker do servidor <em>aguardar para sempre</em>. Com 200 conexões simultâneas, 200 workers presos = servidor morto (DoS acidental).</p>
+        <p><strong>Observação do benchmark:</strong> antes de implementar o <code>commandTimeout</code> no Redis, o cenário <code>/health/cache-test</code> a c=200 estava com 0 RPS. Após a correção, voltou a 22.245 RPS. Exemplo real do impacto.</p>
+      </div>
+    </div>
+
+    <div class="chk">
+      <div class="chk-head">
+        <div class="chk-icon icon-ok">✓</div>
+        <div>
+          <div class="chk-title">Graceful Shutdown — fechamento seguro <span class="tag tag-ok">ATIVO</span></div>
+          <div class="chk-sub">O servidor finaliza todas as requisições em andamento antes de encerrar</div>
+        </div>
+      </div>
+      <div class="chk-body">
+        <p>Implementado em <code>src/main.ts</code>. Ao receber <code>SIGTERM</code> ou <code>SIGINT</code>:</p>
+        <div class="code-block">1. Para de aceitar novos requests (fecha o socket TCP)
+2. Aguarda requests ativos terminarem (polling a cada 50 ms)
+3. Timeout de segurança: força encerramento após 30 segundos
+4. Desconecta providers (Redis, PostgreSQL, MongoDB, RabbitMQ)</div>
+        <p><strong>Por que é importante para segurança:</strong> sem graceful shutdown, um deploy ou restart pode interromper transações no meio, corrompendo dados (ex: transferência bancária com débito mas sem crédito).</p>
+        <p><strong>Conta de <code>active requests</code>:</strong> um contador atômico rastreia quantas requisições estão em andamento. Garante que nenhuma seja abandonada silenciosamente.</p>
+      </div>
+    </div>
+
+    <div class="chk">
+      <div class="chk-head">
+        <div class="chk-icon icon-ok">✓</div>
+        <div>
+          <div class="chk-title">Erro sem vazamento de stack trace <span class="tag tag-ok">ATIVO</span></div>
+          <div class="chk-sub">Erros internos não expõem detalhes do código-fonte para o cliente</div>
+        </div>
+      </div>
+      <div class="chk-body">
+        <p>O <code>sendError()</code> em <code>src/core/http/response.ts</code> trata erros em dois níveis:</p>
+        <div class="code-block">// AppError (erros esperados) → retorna a mensagem do negócio
+{ "code": "USER_NOT_FOUND", "message": "User not found" }
+
+// Erros inesperados → mensagem genérica, sem stack trace
+{ "code": "INTERNAL_SERVER_ERROR", "message": "Internal server error" }</div>
+        <p><strong>Por que isso importa:</strong> um stack trace exposto mostra ao atacante o caminho dos arquivos, as versões das bibliotecas, a arquitetura interna e possíveis vulnerabilidades. "Linha 42 de postgres/connection.ts" é informação demais.</p>
+        <p><strong>Request ID rastreável:</strong> cada erro inclui o <code>x-request-id</code>, então o usuário pode reportar o ID e a equipe encontra o erro completo nos logs internos — sem expor nada externamente.</p>
+      </div>
+    </div>
+
+    <div class="chk">
+      <div class="chk-head">
+        <div class="chk-icon icon-ok">✓</div>
+        <div>
+          <div class="chk-title">ORM com queries parametrizadas (sem SQL injection) <span class="tag tag-ok">ATIVO</span></div>
+          <div class="chk-sub">Drizzle ORM nunca interpola strings do usuário diretamente no SQL</div>
+        </div>
+      </div>
+      <div class="chk-body">
+        <p>O Drizzle ORM usa <strong>prepared statements</strong> e <strong>placeholders</strong> automaticamente. Nunca concatena input do usuário em strings SQL.</p>
+        <div class="code-block">// Drizzle gera internamente:
+SELECT * FROM users WHERE id = $1   -- parâmetro separado
+-- NÃO: SELECT * FROM users WHERE id = '${userId}'  ❌</div>
+        <p><strong>SQL Injection é o ataque #1 do OWASP Top 10.</strong> Sem ORM ou prepared statements, um input como <code>'; DROP TABLE users; --</code> deletaria todo o banco. Com Drizzle, esse input é apenas uma string — nunca executado como SQL.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════ PONTOS DE ATENÇÃO ═══════════════════ -->
+  <div class="slbl">Pontos de atenção — requerem ajuste antes de produção</div>
+  <div class="checks">
+
+    <div class="chk">
+      <div class="chk-head">
+        <div class="chk-icon icon-warn">⚠</div>
+        <div>
+          <div class="chk-title">Memória do container uWS próxima do limite <span class="tag tag-warn">ATENÇÃO</span></div>
+          <div class="chk-sub">255,2 MiB de 256 MB — risco de OOM em produção com pico de carga</div>
+        </div>
+      </div>
+      <div class="chk-body">
+        <p>Durante o benchmark, o container uWS atingiu <strong>255,2 MiB de 256 MB</strong> (99,7% do limite). Um pico um pouco maior de carga causaria <strong>OOM Kill</strong> — o sistema operacional mata o processo sem aviso.</p>
+        <div class="code-block">Medição (benchmark):
+  uWS baseline: 123,7 MiB / 256 MB (48%)
+  uWS pico:     255,2 MiB / 256 MB (99,7%) ⚠️  ← RISCO
+
+Recomendação:
+  Aumentar para 512 MB ou 768 MB em produção
+  Monitorar com Prometheus metric: process_resident_memory_bytes</div>
+        <p><strong>Por que 99,7% é perigoso:</strong> qualquer variação — mais conexões simultâneas, uma resposta maior do Redis, um log inesperadamente grande — pode estourar os 4 MB restantes. Em produção, o kernel mata o processo (<code>OOMKilled: true</code>) e o container reinicia, causando downtime.</p>
+        <p><strong>Nota:</strong> o NestJS tem 768 MB de limite com pico de 371 MiB (48%) — 3× mais folga. Isso é positivo para NestJS em termos de resiliência de memória, mas o custo é 3× mais memória por instância.</p>
+      </div>
+    </div>
+
+    <div class="chk">
+      <div class="chk-head">
+        <div class="chk-icon icon-warn">⚠</div>
+        <div>
+          <div class="chk-title">Rate limiting sem identificação real de IP <span class="tag tag-warn">ATENÇÃO</span></div>
+          <div class="chk-sub">Em benchmark (e sem load balancer), todos os clientes são identificados como "unknown"</div>
+        </div>
+      </div>
+      <div class="chk-body">
+        <p>O rate limiter usa o header <code>x-forwarded-for</code> para identificar o IP do cliente. Em ambiente local (sem NGINX/traefik na frente), esse header não existe → todos os requests são do IP <code>unknown</code>.</p>
+        <div class="code-block">// Observação no benchmark:
+// 200 conexões × requests sequenciais compartilham a janela de
+// 100 requests/min do IP "unknown". Após os primeiros 100 req/min,
+// novos requests recebem 429 — mas o servidor continua respondendo.</div>
+        <p><strong>Impacto em produção sem configuração:</strong></p>
+        <p>— Sem load balancer configurado: todos os usuários compartilham o mesmo rate limit (100 req/min para toda a plataforma)</p>
+        <p>— Com load balancer + header correto: cada usuário real tem sua própria janela de 100 req/min</p>
+        <p><strong>Ação necessária:</strong> confirmar que o NGINX/traefik em produção está injetando o <code>x-forwarded-for</code> real e que o código está lendo o header correto.</p>
+      </div>
+    </div>
+
+    <div class="chk">
+      <div class="chk-head">
+        <div class="chk-icon icon-warn">⚠</div>
+        <div>
+          <div class="chk-title">Sem HTTPS no ambiente de benchmark <span class="tag tag-warn">ATENÇÃO</span></div>
+          <div class="chk-sub">O benchmark roda em HTTP puro (porta 3334). Em produção, TLS é obrigatório.</div>
+        </div>
+      </div>
+      <div class="chk-body">
+        <p>O benchmark usa HTTP (<code>http://localhost:3334</code>). Isso é adequado para testes de performance locais, mas <strong>em produção todo tráfego deve ser HTTPS</strong>.</p>
+        <p><strong>Riscos sem TLS:</strong></p>
+        <p>— <strong>Sniffing:</strong> qualquer máquina na mesma rede pode ler o conteúdo das requisições (tokens, senhas, dados pessoais)</p>
+        <p>— <strong>Man-in-the-Middle:</strong> atacante intercepta e modifica as respostas entre servidor e cliente</p>
+        <p>— <strong>Reputação/compliance:</strong> LGPD, PCI DSS, SOC2 exigem criptografia em trânsito</p>
+        <p><strong>Solução recomendada:</strong> TLS termination no load balancer (NGINX, traefik, AWS ALB). O uWS pode rodar HTTP internamente na rede privada; o load balancer gerencia os certificados SSL.</p>
+        <div class="code-block">NGINX ──[HTTPS:443]──► Load Balancer ──[HTTP]──► uWS:3334
+                                                (rede privada, sem exposição)</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════ AUSÊNCIAS CRÍTICAS ═══════════════════ -->
+  <div class="slbl">Ausências críticas — não testadas neste benchmark</div>
+  <div class="checks">
+
+    <div class="chk">
+      <div class="chk-head">
+        <div class="chk-icon icon-risk">✗</div>
+        <div>
+          <div class="chk-title">Autenticação e Autorização <span class="tag tag-risk">NÃO TESTADO</span></div>
+          <div class="chk-sub">Nenhum dos 4 cenários do benchmark exige autenticação</div>
+        </div>
+      </div>
+      <div class="chk-body">
+        <p>Os endpoints testados (<code>/health</code>, <code>/user</code>, <code>/pokemon</code>, <code>/health/cache-test</code>) são públicos — não exigem token, sessão ou qualquer prova de identidade. Isso é intencional para o benchmark de performance, mas significa que:</p>
+        <p>— <strong>Não sabemos o custo de validação de JWT/Keycloak</strong> em termos de RPS e latência</p>
+        <p>— <strong>Não testamos se rotas privadas estão protegidas</strong> (ex: um cliente pode acessar dados de outro?)</p>
+        <div class="code-block">Keycloak está configurado no stack (docker-compose) mas não foi
+exercitado no benchmark. Endpoints autenticados precisam de
+testes específicos de:
+  • Validação de JWT expirado (deve retornar 401)
+  • Acesso com token de outro usuário (deve retornar 403)
+  • Brute force de token (rate limit específico para auth)
+  • Token refresh e revogação</div>
+        <p><strong>Recomendação:</strong> criar um cenário de benchmark específico com token válido para medir o impacto da autenticação no throughput. Adicionar testes de segurança (OWASP ZAP ou similar) que exercitam autenticação.</p>
+      </div>
+    </div>
+
+    <div class="chk">
+      <div class="chk-head">
+        <div class="chk-icon icon-risk">✗</div>
+        <div>
+          <div class="chk-title">Testes de vulnerabilidades ativas (DAST) <span class="tag tag-risk">NÃO REALIZADO</span></div>
+          <div class="chk-sub">Este benchmark mede performance, não realiza varredura de segurança ativa</div>
+        </div>
+      </div>
+      <div class="chk-body">
+        <p>Este relatório é baseado em <strong>análise estática do código</strong> (leitura + verificação das implementações) e nas <strong>observações do benchmark de performance</strong>. Não foi realizado:</p>
+        <div class="code-block">❌ Varredura com OWASP ZAP (Dynamic Application Security Testing)
+❌ Teste de fuzzing (inputs malformados aleatórios)
+❌ Teste de SQL injection automatizado (SQLMap)
+❌ Teste de XSS/header injection
+❌ Penetration testing
+❌ Análise de dependências (npm audit / bun audit)</div>
+        <p><strong>Recomendação para próxima sprint:</strong></p>
+        <p>— Executar <code>bun audit</code> para verificar dependências com CVEs conhecidos</p>
+        <p>— Configurar OWASP ZAP em modo automatizado no CI/CD</p>
+        <p>— Executar <code>docker scan &lt;image&gt;</code> para verificar CVEs na imagem Docker</p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════ OBSERVAÇÕES DO BENCHMARK ═══════════════════ -->
+  <div class="slbl">Observações de segurança extraídas do benchmark</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Cenário</th>
+          <th>Observação de segurança</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>GET /health</strong></td>
+          <td>0% de erros em todos os níveis de concorrência. O endpoint não expõe informações do sistema (versão, hostname) — apenas <code>{"status":"ok"}</code>.</td>
+          <td><span class="tag tag-ok">OK</span></td>
+        </tr>
+        <tr>
+          <td><strong>GET /user</strong></td>
+          <td>Cache quente no Redis com TTL configurado. Dados em cache não incluem senhas ou tokens — apenas o payload de resposta da API. Sem PII exposta no benchmark.</td>
+          <td><span class="tag tag-ok">OK</span></td>
+        </tr>
+        <tr>
+          <td><strong>GET /pokemon</strong></td>
+          <td>Circuit breaker operacional. Timeout de 8 s na chamada externa. Em caso de falha da PokeAPI, retorna 503 imediatamente (não expõe detalhes da falha ao cliente).</td>
+          <td><span class="tag tag-ok">OK</span></td>
+        </tr>
+        <tr>
+          <td><strong>GET /health/cache-test</strong></td>
+          <td>6 operações Redis sequenciais. Redis sem autenticação no ambiente Docker local — em produção, <code>requirepass</code> deve estar habilitado. A variável <code>CACHE_REDIS_PASSWORD</code> está mapeada mas vazia no ambiente de teste.</td>
+          <td><span class="tag tag-warn">Verificar</span></td>
+        </tr>
+        <tr>
+          <td><strong>Rate limiting</strong></td>
+          <td>A janela de 100 req/min é generosa para uma API pública. Se os endpoints forem autenticados, considere reduzir para 20-30 req/min para endpoints de auth (login, refresh).</td>
+          <td><span class="tag tag-warn">Ajustar</span></td>
+        </tr>
+        <tr>
+          <td><strong>Logs</strong></td>
+          <td>0 linhas de erro, 0 warnings, 0 timeouts nos logs do benchmark. Pino logger em modo estruturado — logs enviados como JSON, sem stack traces expostos.</td>
+          <td><span class="tag tag-ok">OK</span></td>
+        </tr>
+        <tr>
+          <td><strong>OOM Kill</strong></td>
+          <td>Nenhum container foi OOM-Killed. Mas uWS atingiu 99,7% do limite — margem insuficiente para produção.</td>
+          <td><span class="tag tag-warn">Risco</span></td>
+        </tr>
+        <tr>
+          <td><strong>Connection refused</strong></td>
+          <td>Nenhum "connection refused" nos logs — os servidores aceitaram conexões em todos os níveis de carga (c=10 a c=200). Sem backpressure explícito detectado.</td>
+          <td><span class="tag tag-ok">OK</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════════ RECOMENDAÇÕES ═══════════════════ -->
+  <div class="slbl">Recomendações — ordenadas por prioridade</div>
+  <div class="rec">
+
+    <div class="rec-item">
+      <div class="rec-num">1</div>
+      <div class="rec-content">
+        <div class="prio prio-high">🔴 Prioridade Alta</div>
+        <h4>Aumentar limite de memória do container uWS para 512 MB</h4>
+        <p>O pico de 255 MiB / 256 MB é inaceitável em produção. Um request com payload um pouco maior ou um pico de conexões causa OOM Kill e downtime. Mude no <code>docker-compose.yml</code>: <code>memory: 512m</code>.</p>
+      </div>
+    </div>
+
+    <div class="rec-item">
+      <div class="rec-num">2</div>
+      <div class="rec-content">
+        <div class="prio prio-high">🔴 Prioridade Alta</div>
+        <h4>Configurar Redis com senha em produção</h4>
+        <p>O Redis local do benchmark roda sem autenticação (<code>requirepass</code> vazio). Em produção, qualquer processo na mesma rede Docker pode ler ou deletar todo o cache. Habilite <code>requirepass</code> no Redis e confirme que <code>CACHE_REDIS_PASSWORD</code> está setado no <code>.env</code>.</p>
+      </div>
+    </div>
+
+    <div class="rec-item">
+      <div class="rec-num">3</div>
+      <div class="rec-content">
+        <div class="prio prio-high">🔴 Prioridade Alta</div>
+        <h4>Configurar TLS termination antes de produção</h4>
+        <p>Adicionar NGINX ou traefik na frente do uWS com certificado Let's Encrypt. O uWS pode continuar em HTTP na rede interna; o load balancer gerencia SSL externamente. Todo tráfego de/para o cliente deve ser HTTPS.</p>
+      </div>
+    </div>
+
+    <div class="rec-item">
+      <div class="rec-num">4</div>
+      <div class="rec-content">
+        <div class="prio prio-med">🟡 Prioridade Média</div>
+        <h4>Configurar x-forwarded-for no load balancer</h4>
+        <p>Garante que o rate limiting use IPs reais dos clientes, não um único IP compartilhado. Sem isso, 100 requests de 100 usuários diferentes esgotam o limite de 1 usuário.</p>
+      </div>
+    </div>
+
+    <div class="rec-item">
+      <div class="rec-num">5</div>
+      <div class="rec-content">
+        <div class="prio prio-med">🟡 Prioridade Média</div>
+        <h4>Executar bun audit e docker scan regularmente</h4>
+        <p>Dependências JavaScript e imagens Docker acumulam CVEs (vulnerabilidades conhecidas). Adicionar <code>bun audit</code> no CI/CD e <code>docker scout cves &lt;image&gt;</code> antes de cada release.</p>
+      </div>
+    </div>
+
+    <div class="rec-item">
+      <div class="rec-num">6</div>
+      <div class="rec-content">
+        <div class="prio prio-med">🟡 Prioridade Média</div>
+        <h4>Adicionar cenário de benchmark autenticado</h4>
+        <p>Criar um cenário que inclua validação de JWT do Keycloak para medir o overhead de autenticação. Garante que a performance com auth seja aceitável antes de ir para produção.</p>
+      </div>
+    </div>
+
+    <div class="rec-item">
+      <div class="rec-num">7</div>
+      <div class="rec-content">
+        <div class="prio prio-low">🔵 Prioridade Baixa</div>
+        <h4>Ajustar rate limiting por tipo de endpoint</h4>
+        <p>Endpoints de auth (login, refresh) devem ter limite mais restrito (5-20 req/min) para prevenir brute force. Endpoints de leitura podem ser mais permissivos (100-200 req/min).</p>
+      </div>
+    </div>
+
+    <div class="rec-item">
+      <div class="rec-num">8</div>
+      <div class="rec-content">
+        <div class="prio prio-low">🔵 Prioridade Baixa</div>
+        <h4>Adicionar OWASP ZAP no pipeline de CI/CD</h4>
+        <p>Automatizar varredura DAST a cada PR. OWASP ZAP Community tem modo passivo (só observa tráfego) e ativo (testa vulnerabilidades). O modo passivo pode ser adicionado sem impacto no tempo de CI.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════ RESUMO FINAL ═══════════════════ -->
+  <div class="slbl">Resumo — posição de segurança atual</div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:2rem">
+    <div style="background:rgba(52,211,153,.06);border:1px solid rgba(52,211,153,.2);border-radius:12px;padding:1.25rem">
+      <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#34d399;margin-bottom:.75rem">✅ O que está bem</div>
+      <ul style="font-size:.8rem;color:#8892a8;padding-left:1rem">
+        <li style="margin-top:.3rem">Rate limiting ativo</li>
+        <li style="margin-top:.3rem">Security headers completos</li>
+        <li style="margin-top:.3rem">CORS configurado</li>
+        <li style="margin-top:.3rem">Validação Zod em todos inputs</li>
+        <li style="margin-top:.3rem">Circuit breaker operacional</li>
+        <li style="margin-top:.3rem">Timeouts em I/O externo</li>
+        <li style="margin-top:.3rem">Graceful shutdown</li>
+        <li style="margin-top:.3rem">Erros sem stack trace exposto</li>
+        <li style="margin-top:.3rem">ORM previne SQL injection</li>
+        <li style="margin-top:.3rem">0% de erros no benchmark</li>
+      </ul>
+    </div>
+    <div style="background:rgba(251,191,36,.05);border:1px solid rgba(251,191,36,.2);border-radius:12px;padding:1.25rem">
+      <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#fbbf24;margin-bottom:.75rem">⚠️ Ajustar antes de produção</div>
+      <ul style="font-size:.8rem;color:#8892a8;padding-left:1rem">
+        <li style="margin-top:.3rem">Memória uWS → 512 MB</li>
+        <li style="margin-top:.3rem">Redis senha em prod</li>
+        <li style="margin-top:.3rem">TLS termination</li>
+        <li style="margin-top:.3rem">x-forwarded-for no LB</li>
+        <li style="margin-top:.3rem">bun audit no CI/CD</li>
+      </ul>
+    </div>
+    <div style="background:rgba(248,113,113,.05);border:1px solid rgba(248,113,113,.15);border-radius:12px;padding:1.25rem">
+      <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#f87171;margin-bottom:.75rem">❌ Não testado / ausente</div>
+      <ul style="font-size:.8rem;color:#8892a8;padding-left:1rem">
+        <li style="margin-top:.3rem">Auth JWT / Keycloak</li>
+        <li style="margin-top:.3rem">Varredura DAST (ZAP)</li>
+        <li style="margin-top:.3rem">Fuzzing de inputs</li>
+        <li style="margin-top:.3rem">Pen testing</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  Análise de segurança baseada em código-fonte e benchmark de performance — micro-backend-uws · 2026-06-20<br>
+  <span style="display:block;margin-top:.4rem">Este relatório NÃO substitui um pentest ou uma auditoria de segurança profissional.</span>
+</footer>
+
+</body>
+</html>

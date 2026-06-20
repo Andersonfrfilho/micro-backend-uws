@@ -10,7 +10,7 @@ services:
       dockerfile: Dockerfile.dev
     container_name: ${PROJECT_NAME}_api_uws
     environment:
-      - NODE_ENV=development
+      - NODE_ENV=production
     env_file:
       - .env
     ports:
@@ -23,7 +23,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 256m  # uWS + Bun uses much less memory than NestJS
+          memory: 512m
 
   ### DATABASE SERVICE
   database_postgres:

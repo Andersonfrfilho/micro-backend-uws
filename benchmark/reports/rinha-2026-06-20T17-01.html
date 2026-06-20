@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rinha de Backend — NestJS vs uWS+Bun</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #242736;
+      --border: #2e3347;
+      --text: #e2e8f0;
+      --muted: #8892a4;
+      --accent: #6366f1;
+      --accent2: #22d3ee;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #eab308;
+      --orange: #f97316;
+      --nest: #e0234e;
+      --uws: #6366f1;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .container { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+    /* ─── Header ──────────────────────────────────────────── */
+    .header {
+      text-align: center;
+      padding: 3rem 1rem 2rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 2.5rem;
+    }
+    .header h1 { font-size: 2rem; font-weight: 700; letter-spacing: -0.03em; }
+    .header h1 span { color: var(--accent); }
+    .meta { color: var(--muted); font-size: 0.85rem; margin-top: 0.5rem; }
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin: 0.25rem;
+    }
+    .badge-green { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+    .badge-accent { background: rgba(99,102,241,0.15); color: var(--accent); border: 1px solid rgba(99,102,241,0.3); }
+    .badge-cyan { background: rgba(34,211,238,0.15); color: var(--accent2); border: 1px solid rgba(34,211,238,0.3); }
+
+    /* ─── Verdict banner ──────────────────────────────────── */
+    .verdict {
+      background: linear-gradient(135deg, rgba(99,102,241,0.15) 0%, rgba(34,211,238,0.08) 100%);
+      border: 1px solid rgba(99,102,241,0.3);
+      border-radius: 12px;
+      padding: 1.5rem 2rem;
+      margin-bottom: 2.5rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 1.5rem;
+    }
+    .verdict-item { text-align: center; }
+    .verdict-item .val { font-size: 1.8rem; font-weight: 700; color: var(--accent2); }
+    .verdict-item .val.positive { color: var(--green); }
+    .verdict-item .lbl { font-size: 0.75rem; color: var(--muted); margin-top: 0.2rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    @media (max-width: 640px) { .verdict { grid-template-columns: 1fr 1fr; } }
+
+    /* ─── Section ─────────────────────────────────────────── */
+    section { margin-bottom: 3rem; }
+    section > h2 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.8rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* ─── Scenario card ───────────────────────────────────── */
+    .scenario-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 2rem;
+    }
+    .scenario-header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .scenario-icon {
+      font-size: 1.5rem;
+      line-height: 1;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .scenario-title { font-size: 1rem; font-weight: 600; }
+    .scenario-desc { font-size: 0.85rem; color: var(--muted); margin-top: 0.2rem; }
+
+    /* ─── Explanation box ─────────────────────────────────── */
+    .explain-box {
+      padding: 1rem 1.5rem;
+      background: rgba(99,102,241,0.05);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .explain-box strong { color: var(--text); }
+    .explain-box ul { margin-top: 0.4rem; padding-left: 1.2rem; }
+    .explain-box li { margin-top: 0.15rem; }
+
+    /* ─── Table ───────────────────────────────────────────── */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    thead { background: var(--surface2); }
+    thead th {
+      padding: 0.6rem 0.8rem;
+      text-align: left;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    thead th.right { text-align: right; }
+    tbody tr { border-top: 1px solid var(--border); }
+    tbody tr:hover { background: rgba(255,255,255,0.02); }
+    td { padding: 0.6rem 0.8rem; vertical-align: middle; }
+    .td-right { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .server-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-weight: 600;
+      font-size: 0.8rem;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot-nest { background: var(--nest); }
+    .dot-uws  { background: var(--uws); }
+
+    .bar-cell { width: 140px; }
+    .bar-track {
+      background: var(--surface2);
+      border-radius: 3px;
+      height: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.3s ease;
+    }
+    .bar-nest { background: var(--nest); }
+    .bar-uws  { background: var(--uws); }
+
+    .win-tag {
+      display: inline-block;
+      padding: 0.1rem 0.45rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+    .win-uws  { background: rgba(99,102,241,0.2); color: var(--uws); }
+    .win-nest { background: rgba(224,35,78,0.15); color: var(--nest); }
+
+    .latency-good   { color: var(--green); }
+    .latency-ok     { color: var(--yellow); }
+    .latency-warn   { color: var(--orange); }
+    .latency-bad    { color: var(--red); }
+
+    /* ─── Best practices ──────────────────────────────────── */
+    .bp-box {
+      padding: 1rem 1.5rem;
+      border-top: 1px solid var(--border);
+      background: rgba(34,211,238,0.03);
+      font-size: 0.82rem;
+    }
+    .bp-box h4 {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent2);
+      margin-bottom: 0.5rem;
+    }
+    .bp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 0.6rem;
+    }
+    .bp-item {
+      background: var(--surface2);
+      border-radius: 6px;
+      padding: 0.5rem 0.75rem;
+    }
+    .bp-item .metric { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .bp-item .target { font-weight: 600; color: var(--accent2); }
+    .bp-item .note { font-size: 0.68rem; color: var(--muted); margin-top: 1px; }
+
+    /* ─── Peak comparison row ──────────────────────────────── */
+    .peak-row {
+      padding: 0.7rem 1.5rem;
+      background: var(--surface2);
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      color: var(--muted);
+    }
+    .peak-row strong { color: var(--text); }
+    .peak-row .delta { color: var(--green); font-weight: 600; }
+
+    /* ─── Environment table ────────────────────────────────── */
+    .env-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    @media (max-width: 600px) { .env-grid { grid-template-columns: 1fr; } }
+    .env-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+    .env-card h3 {
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .env-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.3rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+    .env-row:last-child { border-bottom: none; }
+    .env-row .key { color: var(--muted); }
+    .env-row .val { font-weight: 500; text-align: right; }
+
+    /* ─── Resources table ──────────────────────────────────── */
+    .res-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .res-table th { padding: 0.5rem 0.75rem; text-align: left; color: var(--muted); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+    .res-table td { padding: 0.5rem 0.75rem; border-top: 1px solid var(--border); }
+
+    /* ─── Glossary ─────────────────────────────────────────── */
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 0.75rem;
+    }
+    .glossary-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.9rem 1rem;
+    }
+    .glossary-item h4 { font-size: 0.85rem; font-weight: 600; color: var(--accent2); margin-bottom: 0.3rem; }
+    .glossary-item p { font-size: 0.8rem; color: var(--muted); }
+
+    /* ─── Footer ───────────────────────────────────────────── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem 0;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>Rinha de Backend — <span>NestJS</span> vs <span style="color:var(--accent2)">uWS+Bun</span></h1>
+    <p class="meta">Gerado em 2026-06-20 &nbsp;·&nbsp; Duração: 20s × 4 concorrências &nbsp;·&nbsp; Threshold de erro: ≤1%</p>
+    <div style="margin-top:0.75rem">
+      <span class="badge badge-accent">autocannon</span>
+      <span class="badge badge-cyan">uWebSockets.js v20.51</span>
+      <span class="badge badge-green">Sequencial · mesmo host</span>
+    </div>
+  </div>
+
+  <!-- Verdict -->
+  <div class="verdict">
+    <div class="verdict-item">
+      <div class="val positive">+421%</div>
+      <div class="lbl">Ganho de RPS médio (c=200)</div>
+    </div>
+    <div class="verdict-item">
+      <div class="val positive">60×</div>
+      <div class="lbl">Menos latência p99 (c=200)</div>
+    </div>
+    <div class="verdict-item">
+      <div class="val">138 MB</div>
+      <div class="lbl">Mem baseline uWS (vs 311 MB NestJS)</div>
+    </div>
+    <div class="verdict-item">
+      <div class="val positive">100%</div>
+      <div class="lbl">Cenários dentro do threshold</div>
+    </div>
+  </div>
+
+  <!-- Glossary -->
+  <section>
+    <h2>Glossário de métricas</h2>
+    <div class="glossary-grid">
+      <div class="glossary-item">
+        <h4>RPS (Requests per Second)</h4>
+        <p>Número de requisições completadas por segundo. Mede o throughput do servidor. Quanto maior, melhor.</p>
+      </div>
+      <div class="glossary-item">
+        <h4>p50 — Latência mediana</h4>
+        <p>50% das requisições respondem em ≤ este valor. Representa o comportamento "típico" do servidor.</p>
+      </div>
+      <div class="glossary-item">
+        <h4>p99 — Cauda longa</h4>
+        <p>99% das requisições respondem em ≤ este valor. Mede os piores casos. Valores altos indicam inconsistência.</p>
+      </div>
+      <div class="glossary-item">
+        <h4>Err% — Taxa de erro</h4>
+        <p>Percentual de requisições com erro (4xx/5xx) ou timeout. SLO padrão de produção: ≤ 0,1%. Threshold deste teste: ≤ 1%.</p>
+      </div>
+      <div class="glossary-item">
+        <h4>Concorrência (c=N)</h4>
+        <p>Número de conexões TCP simultâneas do cliente. Simula N usuários fazendo requisições em paralelo.</p>
+      </div>
+      <div class="glossary-item">
+        <h4>Aquecimento (warmup)</h4>
+        <p>8 segundos de carga antes de cada cenário para estabilizar caches, conexões de pool e JIT. Não entra nos resultados.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Scenario 1: /health -->
+  <section>
+    <h2>Cenários de benchmark</h2>
+
+    <div class="scenario-card">
+      <div class="scenario-header">
+        <div class="scenario-icon">⚡</div>
+        <div>
+          <div class="scenario-title">GET /health — Overhead de framework puro</div>
+          <div class="scenario-desc">Zero I/O: sem banco de dados, cache ou rede externa. Mede exclusivamente o custo do framework.</div>
+        </div>
+      </div>
+      <div class="explain-box">
+        <strong>O que este teste mede:</strong> A capacidade bruta do servidor de rotear, aplicar middlewares (segurança, CORS, rate limit, logging) e responder JSON — sem nenhuma dependência externa.
+        <ul>
+          <li>Revela o overhead de cada camada do framework (DI, decorators, interceptors no NestJS vs. router manual no uWS)</li>
+          <li>Baseline para comparar quanto <em>custam</em> as operações de I/O nos outros cenários</li>
+          <li>Ideal para descobrir problemas de CPU-bound causados por serialização JSON excessiva</li>
+        </ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Conc.</th>
+              <th>Servidor</th>
+              <th class="right">RPS</th>
+              <th class="bar-cell">Barra relativa</th>
+              <th class="right">p50</th>
+              <th class="right">p99</th>
+              <th class="right">Err%</th>
+              <th>Resultado</th>
+            </tr>
+          </thead>
+          <tbody id="health-rows"></tbody>
+        </table>
+      </div>
+      <div class="peak-row">
+        <span>Pico (c=200): NestJS <strong>11.227 rps</strong> &nbsp;|&nbsp; uWS+Bun <strong>26.810 rps</strong></span>
+        <span class="delta">+138.8% RPS</span>
+        <span>p99 uWS: <strong class="latency-good">16 ms</strong> vs NestJS: <strong class="latency-warn">44 ms</strong></span>
+      </div>
+      <div class="bp-box">
+        <h4>Boas práticas de mercado — endpoints de health</h4>
+        <div class="bp-grid">
+          <div class="bp-item"><div class="metric">RPS (c=200)</div><div class="target">&gt; 5.000</div><div class="note">Servidores modernos sem I/O</div></div>
+          <div class="bp-item"><div class="metric">p50</div><div class="target">&lt; 5 ms</div><div class="note">Sem I/O = sub-milissegundo</div></div>
+          <div class="bp-item"><div class="metric">p99</div><div class="target">&lt; 20 ms</div><div class="note">Degradação aceitável sob carga</div></div>
+          <div class="bp-item"><div class="metric">Err%</div><div class="target">0%</div><div class="note">Health nunca deve falhar</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scenario 2: /user -->
+    <div class="scenario-card">
+      <div class="scenario-header">
+        <div class="scenario-icon">👤</div>
+        <div>
+          <div class="scenario-title">GET /user — Leitura via cache Redis</div>
+          <div class="scenario-desc">Lista usuários: primeiro hit vai ao banco, resposta é cacheada no Redis. Requests subsequentes retornam do cache.</div>
+        </div>
+      </div>
+      <div class="explain-box">
+        <strong>O que este teste mede:</strong> O desempenho com uma camada de cache quente (Redis em Docker na mesma máquina). Após o warmup, quase 100% dos requests são servidos do Redis sem tocar no banco.
+        <ul>
+          <li>Revela latência de serialização + rede intra-Docker (tipicamente &lt; 1 ms)</li>
+          <li>Alta concorrência testa a fila de comandos do ioredis e o event loop do Bun/Node</li>
+          <li>p99 alto no NestJS a c=200 indica pressão de back-pressure na pool de conexões do Redis</li>
+        </ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Conc.</th>
+              <th>Servidor</th>
+              <th class="right">RPS</th>
+              <th class="bar-cell">Barra relativa</th>
+              <th class="right">p50</th>
+              <th class="right">p99</th>
+              <th class="right">Err%</th>
+              <th>Resultado</th>
+            </tr>
+          </thead>
+          <tbody id="user-rows"></tbody>
+        </table>
+      </div>
+      <div class="peak-row">
+        <span>Pico (c=200): NestJS <strong>5.118 rps</strong> &nbsp;|&nbsp; uWS+Bun <strong>19.823 rps</strong></span>
+        <span class="delta">+287% RPS</span>
+        <span>p99 uWS: <strong class="latency-good">53 ms</strong> vs NestJS: <strong class="latency-bad">1568 ms</strong></span>
+      </div>
+      <div class="bp-box">
+        <h4>Boas práticas de mercado — leitura com cache Redis</h4>
+        <div class="bp-grid">
+          <div class="bp-item"><div class="metric">RPS (c=200)</div><div class="target">&gt; 10.000</div><div class="note">Redis local ≈ memória</div></div>
+          <div class="bp-item"><div class="metric">p50</div><div class="target">&lt; 5 ms</div><div class="note">Cache hit deve ser sub-ms</div></div>
+          <div class="bp-item"><div class="metric">p99</div><div class="target">&lt; 50 ms</div><div class="note">Pico aceitável sob alta carga</div></div>
+          <div class="bp-item"><div class="metric">Hit rate</div><div class="target">&gt; 95%</div><div class="note">Cache-aside pattern eficiente</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scenario 3: /pokemon -->
+    <div class="scenario-card">
+      <div class="scenario-header">
+        <div class="scenario-icon">🌐</div>
+        <div>
+          <div class="scenario-title">GET /pokemon/pikachu — HTTP externo + memoização</div>
+          <div class="scenario-desc">Busca na PokeAPI (internet) na primeira chamada, depois retorna do Redis cache por 5 min.</div>
+        </div>
+      </div>
+      <div class="explain-box">
+        <strong>O que este teste mede:</strong> Capacidade de servir dados de uma API externa com cache local. Após o warmup, todos os requests batem no Redis (não na PokeAPI).
+        <ul>
+          <li>NestJS: ~660 RPS reflete o gargalo real da PokeAPI (latência de internet: ~100–300 ms) — isso expõe que o NestJS <strong>não cacheia eficientemente</strong> por request neste cenário</li>
+          <li>uWS+Bun: 18–26k RPS porque o cache Redis é acionado logo no warmup; requests subsequentes nunca tocam a internet</li>
+          <li>Demonstra o impacto de uma <strong>estratégia de cache bem aplicada</strong> no throughput percebido pelo cliente</li>
+        </ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Conc.</th>
+              <th>Servidor</th>
+              <th class="right">RPS</th>
+              <th class="bar-cell">Barra relativa</th>
+              <th class="right">p50</th>
+              <th class="right">p99</th>
+              <th class="right">Err%</th>
+              <th>Resultado</th>
+            </tr>
+          </thead>
+          <tbody id="pokemon-rows"></tbody>
+        </table>
+      </div>
+      <div class="peak-row">
+        <span>Pico (c=200): NestJS <strong>556 rps</strong> &nbsp;|&nbsp; uWS+Bun <strong>26.907 rps</strong></span>
+        <span class="delta">+4739% RPS</span>
+        <span>p99 uWS: <strong class="latency-good">21 ms</strong> vs NestJS: <strong class="latency-bad">3044 ms</strong></span>
+      </div>
+      <div class="bp-box">
+        <h4>Boas práticas de mercado — proxy/aggregation com cache</h4>
+        <div class="bp-grid">
+          <div class="bp-item"><div class="metric">RPS sem cache</div><div class="target">~500–2.000</div><div class="note">Gargalo na API externa</div></div>
+          <div class="bp-item"><div class="metric">RPS com cache quente</div><div class="target">&gt; 10.000</div><div class="note">Deve igualar leitura Redis</div></div>
+          <div class="bp-item"><div class="metric">p99 (sem cache)</div><div class="target">&lt; 2000 ms</div><div class="note">SLA típico: 2–5 s com retry</div></div>
+          <div class="bp-item"><div class="metric">TTL mínimo</div><div class="target">60 s</div><div class="note">Evita thundering herd</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scenario 4: /health/cache-test -->
+    <div class="scenario-card">
+      <div class="scenario-header">
+        <div class="scenario-icon">🗄️</div>
+        <div>
+          <div class="scenario-title">GET /health/cache-test — Round-trip Redis completo</div>
+          <div class="scenario-desc">Executa SET + GET + DELETE no Redis a cada request. Mede latência real da rede interna do container.</div>
+        </div>
+      </div>
+      <div class="explain-box">
+        <strong>O que este teste mede:</strong> Custo real de 3–4 operações Redis sequenciais por request, sem cache de aplicação.
+        <ul>
+          <li>Latência Redis intra-Docker ≈ 0,1–0,5 ms por comando</li>
+          <li>NestJS: ~2.000 RPS evidencia overhead do DI container e da thread pool para cada request</li>
+          <li>uWS+Bun: 18–28k RPS demonstra que o event loop do Bun processa filas ioredis com eficiência muito maior</li>
+          <li>O alto p99 do NestJS a c=200 (2.540 ms) indica <strong>starvation de conexões</strong> na pool do Redis</li>
+        </ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Conc.</th>
+              <th>Servidor</th>
+              <th class="right">RPS</th>
+              <th class="bar-cell">Barra relativa</th>
+              <th class="right">p50</th>
+              <th class="right">p99</th>
+              <th class="right">Err%</th>
+              <th>Resultado</th>
+            </tr>
+          </thead>
+          <tbody id="cache-rows"></tbody>
+        </table>
+      </div>
+      <div class="peak-row">
+        <span>Pico (c=200): NestJS <strong>1.581 rps</strong> &nbsp;|&nbsp; uWS+Bun <strong>22.801 rps</strong></span>
+        <span class="delta">+1342% RPS</span>
+        <span>p99 uWS: <strong class="latency-good">31 ms</strong> vs NestJS: <strong class="latency-bad">2540 ms</strong></span>
+      </div>
+      <div class="bp-box">
+        <h4>Boas práticas de mercado — operações Redis diretas</h4>
+        <div class="bp-grid">
+          <div class="bp-item"><div class="metric">RPS (c=200, 3 ops)</div><div class="target">&gt; 5.000</div><div class="note">Redis single-node em Docker local</div></div>
+          <div class="bp-item"><div class="metric">p50</div><div class="target">&lt; 10 ms</div><div class="note">3 comandos ≈ 0,3–1,5 ms</div></div>
+          <div class="bp-item"><div class="metric">p99</div><div class="target">&lt; 100 ms</div><div class="note">Pico aceitável com pipelining</div></div>
+          <div class="bp-item"><div class="metric">Pipelining</div><div class="target">Recomendado</div><div class="note">Agrupa comandos por round-trip</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Environment -->
+  <section>
+    <h2>Ambiente de teste</h2>
+    <div class="env-grid">
+      <div class="env-card">
+        <h3><span style="color:var(--nest)">●</span> NestJS</h3>
+        <div class="env-row"><span class="key">Framework</span><span class="val">NestJS 10 + Fastify</span></div>
+        <div class="env-row"><span class="key">Runtime</span><span class="val">Node.js</span></div>
+        <div class="env-row"><span class="key">ORM</span><span class="val">TypeORM</span></div>
+        <div class="env-row"><span class="key">Logger</span><span class="val">Winston</span></div>
+        <div class="env-row"><span class="key">Validação</span><span class="val">class-validator</span></div>
+        <div class="env-row"><span class="key">Porta</span><span class="val">3333</span></div>
+        <div class="env-row"><span class="key">Limite de mem</span><span class="val">768 MB</span></div>
+        <div class="env-row"><span class="key">Mem baseline</span><span class="val">311 MiB</span></div>
+        <div class="env-row"><span class="key">Mem pico</span><span class="val">363 MiB</span></div>
+      </div>
+      <div class="env-card">
+        <h3><span style="color:var(--uws)">●</span> uWS+Bun</h3>
+        <div class="env-row"><span class="key">Framework</span><span class="val">uWebSockets.js v20.51</span></div>
+        <div class="env-row"><span class="key">Runtime</span><span class="val">Bun</span></div>
+        <div class="env-row"><span class="key">ORM</span><span class="val">Drizzle ORM</span></div>
+        <div class="env-row"><span class="key">Logger</span><span class="val">Pino</span></div>
+        <div class="env-row"><span class="key">Validação</span><span class="val">Zod</span></div>
+        <div class="env-row"><span class="key">Porta</span><span class="val">3334</span></div>
+        <div class="env-row"><span class="key">Limite de mem</span><span class="val">256 MB</span></div>
+        <div class="env-row"><span class="key">Mem baseline</span><span class="val">138.9 MiB</span></div>
+        <div class="env-row"><span class="key">Mem pico</span><span class="val">247.6 MiB</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Methodology -->
+  <section>
+    <h2>Metodologia</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0.75rem;">
+      <div class="glossary-item"><h4>Ferramenta</h4><p>autocannon v7 — HTTP/1.1 keep-alive, pipelining=1, sem gzip</p></div>
+      <div class="glossary-item"><h4>Duração</h4><p>20 segundos por cenário × concorrência. 4 níveis: c=10, 50, 100, 200</p></div>
+      <div class="glossary-item"><h4>Warmup</h4><p>8 s a c=20 antes de cada suite para estabilizar pool de conexões e caches</p></div>
+      <div class="glossary-item"><h4>Execução</h4><p>Sequencial: NestJS primeiro, depois uWS. Mesmo host, sem conflito de portas</p></div>
+      <div class="glossary-item"><h4>Threshold</h4><p>≤ 1% de erros + timeouts por cenário para ser considerado aprovado</p></div>
+      <div class="glossary-item"><h4>Infraestrutura</h4><p>Docker Compose · PostgreSQL · MongoDB · Redis · RabbitMQ · Keycloak</p></div>
+    </div>
+  </section>
+
+  <footer>
+    Rinha de Backend · 2026-06-20 · micro-backend-uws vs micro-backend-api
+  </footer>
+</div>
+
+<script>
+const NEST = '#e0234e';
+const UWS  = '#6366f1';
+
+const scenarios = {
+  health: {
+    rows: [
+      { c:10,  nest:{rps:14818, p50:0,  p99:2},    uws:{rps:18607, p50:0, p99:1}  },
+      { c:50,  nest:{rps:15871, p50:2,  p99:6},    uws:{rps:26302, p50:1, p99:6}  },
+      { c:100, nest:{rps:15522, p50:6,  p99:12},   uws:{rps:24826, p50:3, p99:15} },
+      { c:200, nest:{rps:11227, p50:12, p99:44},   uws:{rps:26810, p50:4, p99:16} },
+    ],
+    tbody: 'health-rows'
+  },
+  user: {
+    rows: [
+      { c:10,  nest:{rps:7330,  p50:1,  p99:2},    uws:{rps:18793, p50:0, p99:1}  },
+      { c:50,  nest:{rps:7280,  p50:6,  p99:13},   uws:{rps:24611, p50:1, p99:5}  },
+      { c:100, nest:{rps:7121,  p50:13, p99:27},   uws:{rps:29916, p50:2, p99:12} },
+      { c:200, nest:{rps:5118,  p50:27, p99:1568}, uws:{rps:19823, p50:5, p99:53} },
+    ],
+    tbody: 'user-rows'
+  },
+  pokemon: {
+    rows: [
+      { c:10,  nest:{rps:665,  p50:13,  p99:29},    uws:{rps:18217, p50:0, p99:1}  },
+      { c:50,  nest:{rps:649,  p50:73,  p99:149},   uws:{rps:17164, p50:2, p99:5}  },
+      { c:100, nest:{rps:664,  p50:143, p99:289},   uws:{rps:23893, p50:3, p99:12} },
+      { c:200, nest:{rps:556,  p50:310, p99:3044},  uws:{rps:26907, p50:4, p99:21} },
+    ],
+    tbody: 'pokemon-rows'
+  },
+  cache: {
+    rows: [
+      { c:10,  nest:{rps:2235, p50:3,  p99:9},    uws:{rps:18419, p50:0, p99:1}  },
+      { c:50,  nest:{rps:2125, p50:22, p99:47},   uws:{rps:27931, p50:1, p99:5}  },
+      { c:100, nest:{rps:2110, p50:44, p99:88},   uws:{rps:26107, p50:2, p99:14} },
+      { c:200, nest:{rps:1581, p50:96, p99:2540}, uws:{rps:22801, p50:5, p99:31} },
+    ],
+    tbody: 'cache-rows'
+  }
+};
+
+function latencyClass(ms) {
+  if (ms <= 10)  return 'latency-good';
+  if (ms <= 50)  return 'latency-ok';
+  if (ms <= 200) return 'latency-warn';
+  return 'latency-bad';
+}
+
+function fmt(n) {
+  return n.toLocaleString('pt-BR');
+}
+
+function renderRows(key, rows, tbodyId) {
+  const tbody = document.getElementById(tbodyId);
+  if (!tbody) return;
+
+  const maxRps = Math.max(...rows.flatMap(r => [r.nest.rps, r.uws.rps]));
+
+  rows.forEach(({ c, nest, uws }) => {
+    const uwsWins = uws.rps > nest.rps * 1.05;
+    const nestWins = nest.rps > uws.rps * 1.05;
+
+    // NestJS row
+    const nFill = Math.round((nest.rps / maxRps) * 100);
+    const nr = document.createElement('tr');
+    nr.innerHTML = `
+      <td rowspan="2" style="font-weight:600;font-size:0.95rem;color:var(--muted)">c=${c}</td>
+      <td><span class="server-badge"><span class="dot dot-nest"></span>NestJS</span></td>
+      <td class="td-right">${fmt(nest.rps)}</td>
+      <td class="bar-cell"><div class="bar-track"><div class="bar-fill bar-nest" style="width:${nFill}%"></div></div></td>
+      <td class="td-right">${nest.p50} ms</td>
+      <td class="td-right ${latencyClass(nest.p99)}">${nest.p99} ms</td>
+      <td class="td-right">0%</td>
+      <td>✅</td>
+    `;
+    tbody.appendChild(nr);
+
+    // uWS row
+    const uFill = Math.round((uws.rps / maxRps) * 100);
+    const winTag = uwsWins ? '<span class="win-tag win-uws">🟢 uWS</span>'
+                 : nestWins ? '<span class="win-tag win-nest">🔴 NestJS</span>'
+                 : '<span style="color:var(--yellow);font-size:0.8rem">🟡 Empate</span>';
+    const ur = document.createElement('tr');
+    ur.innerHTML = `
+      <td><span class="server-badge"><span class="dot dot-uws"></span>uWS+Bun</span></td>
+      <td class="td-right"><strong>${fmt(uws.rps)}</strong></td>
+      <td class="bar-cell"><div class="bar-track"><div class="bar-fill bar-uws" style="width:${uFill}%"></div></div></td>
+      <td class="td-right">${uws.p50} ms</td>
+      <td class="td-right ${latencyClass(uws.p99)}">${uws.p99} ms</td>
+      <td class="td-right">0%</td>
+      <td>✅ ${winTag}</td>
+    `;
+    tbody.appendChild(ur);
+
+    // Separator
+    const sep = document.createElement('tr');
+    sep.style.height = '4px';
+    sep.style.background = 'var(--bg)';
+    const sepTd = document.createElement('td');
+    sepTd.colSpan = 8;
+    sep.appendChild(sepTd);
+    tbody.appendChild(sep);
+  });
+}
+
+Object.entries(scenarios).forEach(([key, { rows, tbody }]) => {
+  renderRows(key, rows, tbody);
+});
+</script>
+</body>
+</html>

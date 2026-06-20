@@ -3,6 +3,7 @@ import { env } from '@config/env';
 import { applyCorsHeaders } from '@core/middleware/cors';
 import { applySecurityHeaders } from '@core/middleware/security-headers';
 import { sendJson } from '@core/http/response';
+import { renderPrometheus } from '@core/metrics';
 import { registerHealthRoutes } from '@modules/health/health.router';
 import { registerUserRoutes } from '@modules/user/user.router';
 import { registerPokemonRoutes } from '@modules/pokemon/pokemon.router';
@@ -38,6 +39,16 @@ export function createApp(): TemplatedApp {
         .writeStatus('200')
         .writeHeader('Content-Type', 'text/html; charset=utf-8')
         .end(swaggerHtml);
+    });
+  });
+
+  // Prometheus metrics — plain text, no middleware, designed for scraping
+  app.get('/metrics', (res) => {
+    res.cork(() => {
+      res
+        .writeStatus('200')
+        .writeHeader('Content-Type', 'text/plain; version=0.0.4; charset=utf-8')
+        .end(renderPrometheus());
     });
   });
 
